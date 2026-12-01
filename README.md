@@ -51,8 +51,6 @@ python -m http.server 8000
 # 打开 http://localhost:8000
 ```
 
-发布到 GitHub Pages：新建仓库，把 `index.html` 放到根目录，Settings → Pages 选择分支根目录即可获得公开链接。
-
 ## 上线步骤（GitHub Pages）
 
 ```bash
@@ -70,13 +68,15 @@ git push -u origin main
 ## 目录
 
 ```
-index.html    完整游戏（唯一必需文件）
-README.md     本文件
+index.html       完整游戏（唯一必需文件）
+assets/          截图
+README.md        本文件
+LICENSE          许可
 ```
 
 ## 后续
 
-- 打包为桌面端（Tauri / Electron），双击即玩、可离线分发。
+- 桌面端：Electron 工程已另建，双击即玩、可离线分发。
 - 扩充成就与图鉴，把十三篇的原文释义做成可翻阅的册页。
 - 配乐与音效分层，随战局紧张度变化。
 
@@ -86,4 +86,4 @@ README.md     本文件
 
 ## 许可
 
-未附许可文件。若要公开分发，建议由作者选定（MIT 或 CC BY-NC-SA 均可），并在此处注明。
+代码与文档以 MIT 许可发布，见 `LICENSE`；《孙子兵法》原文为公有领域。
