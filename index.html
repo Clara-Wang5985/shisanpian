@@ -997,7 +997,7 @@
   /* 全屏按钮：桌面右下角常驻，低透明度，不压操作区 */
   #fsBtn { position: fixed; z-index: 9999; display: flex; align-items: center;
     justify-content: center; gap: 6px; height: 27px; padding: 0 12px 0 9px;
-    right: 16px; bottom: calc(14px + env(safe-area-inset-bottom));
+    left: 108px; right: auto; bottom: calc(14px + env(safe-area-inset-bottom));
     border-radius: 14px; border: 1px solid rgba(217,199,159,.34);
     background: rgba(18,13,9,.5); color: #E3D3AC; font-size: 11.5px; letter-spacing: 1px;
     font-family: "Microsoft YaHei", sans-serif; backdrop-filter: blur(3px);
@@ -1009,6 +1009,20 @@
   /* 旋转舞台：按 body 坐标系落到画面右上角 */
   body.rot90 #fsBtn { position: absolute; right: auto; bottom: auto;
     left: calc(var(--dw, 1280) * 1px - 118px); top: 8px; }
+  /* v66: 转向按钮，排在全屏左边 */
+  #rotBtn { position: fixed; z-index: 100000; left: 16px; right: auto; bottom: calc(14px + env(safe-area-inset-bottom));
+    height: 27px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px;
+    border-radius: 14px; border: 1px solid rgba(217,199,159,.34);
+    background: rgba(18,13,9,.5); color: #E3D3AC; font-size: 11.5px; letter-spacing: 1px;
+    font-family: "Microsoft YaHei", sans-serif; backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px); cursor: pointer; opacity: .62;
+    transition: opacity .2s ease, background .2s ease; }
+  #rotBtn:hover { opacity: 1; background: rgba(201,162,74,.22); }
+  #rotBtn b { font-size: 13px; font-weight: 400; line-height: 1; }
+  @media (pointer: coarse) { #rotBtn { height: 30px; padding: 0 11px 0 9px; opacity: .6; } }
+  body.rot90 #rotBtn { position: absolute; right: auto; bottom: auto;
+    left: calc(var(--dw, 1280) * 1px - 214px); top: 8px; }
+  body.drama-on #rotBtn { display: none; }
 </style>
 <style id="v35-stage">
 /* ===== v35：整页同一个坐标系 =====
@@ -2682,12 +2696,6 @@ function renderSettings() {
      + '<button class="' + (SFX.isOn() ? 'on' : '') + '" onclick="toggleSfx()">'
      + (SFX.isOn() ? '开' : '关') + '</button></div>';
 
-  c2 += '<div class="setrow"><div class="si"><div class="sn2">配音</div>'
-     + '<div class="sd2">人物开口，各按其声。'
-     + '当前：' + (window.VO && VO.isOn() ? '开' : '关') + '</div></div>'
-     + '<button class="' + (window.VO && VO.isOn() ? 'on' : '') + '" onclick="toggleVo()">'
-     + (window.VO && VO.isOn() ? '开' : '关') + '</button></div>';
-
   c2 += '<div class="setrow"><div class="si"><div class="sn2">全屏显示</div>'
      + '<div class="sd2">整屏铺满。手机横持自动进入，桌面按 F 换。'
      + '当前：' + (window.fsOn && fsOn() ? '全屏' : '窗口') + '</div></div>'
@@ -4170,6 +4178,9 @@ if (HASH.indexOf('ending') === 0) {
     var coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
     /* 竖屏时不再要求用户“横过来”：整块内容旋转 90°，一进页面就是横版铺满 */
     var portrait = vh > vw && coarse;
+    /* v66: 手动转向。系统或浏览器把屏幕方向锁死时，自动判断会失效，
+       点右下「转向」可以强制把画面转 90°，再点一次转回来。 */
+    if (window.__rotFlip) portrait = !portrait;
     var AW = portrait ? ah : aw, AH = portrait ? aw : ah;
     var k = AH / DESIGN_H;
     var dw = AW / k;
@@ -4226,6 +4237,19 @@ if (HASH.indexOf('ending') === 0) {
   btn.addEventListener('click', function (e) { e.stopPropagation(); toggleFS(); });
   body.appendChild(btn);
 
+  /* v66: 画面方向手动开关 */
+  var rotBtn = document.createElement('button');
+  rotBtn.id = 'rotBtn';
+  rotBtn.type = 'button';
+  rotBtn.innerHTML = '<b>⟳</b><span>转向</span>';
+  rotBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    window.__rotFlip = !window.__rotFlip;
+    try { fitMobile(); } catch (err) {}
+    setTimeout(function () { try { fitMobile(); } catch (err) {} }, 140);
+  });
+  body.appendChild(rotBtn);
+
   function fsNow() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement);
   }
@@ -4239,12 +4263,11 @@ if (HASH.indexOf('ending') === 0) {
   window.fsOn = fsNow;
 
   function lockLandscape() {
-    try {
-      if (screen.orientation && screen.orientation.lock) {
-        var p = screen.orientation.lock('landscape');
-        if (p && p.catch) p.catch(function () {});
-      }
-    } catch (e) {}
+    /* v66: 不再调用 screen.orientation.lock('landscape')。
+       锁横屏之后，整块屏幕被认为永远是横的，用户把手机竖过来，
+       页面也不认为自己在竖屏，画面就侧躺着，开系统自由旋转也救不回来。
+       现在交给系统自由旋转，竖屏由 body.rot90 兜底；万一某台机器仍然锁死，
+       用「转向」按钮手动转。 */
   }
   function fsHint() {
     var old = document.getElementById('fsHint');
